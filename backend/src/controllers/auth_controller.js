@@ -21,6 +21,8 @@ const login = asyncHandler(async (req, res) => {
         data: {
             id: user._id,
             username: user.username,
+            firstname: user.firstName,
+            lastname: user.lastName,
             email: user.email,
             role: user.role
         }

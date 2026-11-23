@@ -2,7 +2,7 @@ import { useState } from "react";
 import { GraduationCap, AlertCircle, ChevronRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-export default function Login() {
+export default function Login({ onSwitchToRegister }) {
   const { login } = useAuth();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +55,13 @@ export default function Login() {
         </div>
       </section>
       <section className="login-panel">
-        <form className="login-card" onSubmit={submit} noValidate>
+        <form
+          className="login-card"
+          onSubmit={submit}
+          noValidate
+          aria-describedby
+          aria-invalid="true"
+        >
           <div className="mobile-login-brand">
             <GraduationCap /> SMRS
           </div>
@@ -87,6 +93,23 @@ export default function Login() {
             placeholder="Enter your password"
             autoComplete="current-password"
           />
+          <p className="login-hint">
+            Don't have an account?{" "}
+            <button
+              type="button"
+              onClick={onSwitchToRegister}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#0B5CAD",
+                textDecoration: "underline",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              Register here
+            </button>
+          </p>
 
           <button
             className="primary-btn full-btn"

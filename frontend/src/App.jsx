@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth, AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import StudentDashboard from "./pages/StudentDashboard";
 import CourseSearch from "./pages/CourseSearch";
 import MyCourses from "./pages/MyCourses";
@@ -10,14 +11,21 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ManageCourses from "./pages/ManageCourses";
 import StudentsPage from "./pages/StudentsPage";
 import api from "./api/axios";
-import { Toast } from "./components/UI";
+import { Toast, ConfirmModal } from "./components/UI";
 
 function AppContent() {
   const { user, loading } = useAuth();
   const [page, setPage] = useState("dashboard");
   const [message, setMessage] = useState(null);
+
+  // App Data State
   const [registration, setRegistration] = useState(null);
   const [profileData, setProfileData] = useState(null);
+  const [activePeriod, setActivePeriod] = useState(null);
+
+  // UI State
+  const [showRegister, setShowRegister] = useState(false);
+  const [modalConfig, setModalConfig] = useState({ isOpen: false });
 
   const notify = (text, type = "success") => {
     setMessage({ text, type });
@@ -28,16 +36,21 @@ function AppContent() {
     if (user?.role === "student") {
       async function fetchData() {
         try {
-          const regRes = await api.get(
-            "/registrations/myRegistration?academicYear=2026/2027&semester=1",
-          );
-          setRegistration(regRes.data.data);
+          const periodRes = await api.get("/periods/active");
+          setActivePeriod(periodRes.data.data);
+
+          if (periodRes.data.data) {
+            const regRes = await api.get(
+              `/registrations/myRegistration?academicYear=${periodRes.data.data.academicYear}&semester=${periodRes.data.data.semester}`,
+            );
+            setRegistration(regRes.data.data);
+          }
         } catch (e) {
-          /* No reg yet */
+          /* No active period or reg yet */
         }
 
         try {
-          const profRes = await api.get("/profiles/me");
+          const profRes = await api.get("/profiles/getProfile");
           setProfileData(profRes.data.data);
         } catch (e) {
           /* No profile yet */
@@ -47,12 +60,16 @@ function AppContent() {
     }
   }, [user]);
 
-  async function addCourse(courseId) {
+  async function executeAddCourse(courseId) {
+    if (!activePeriod)
+      return notify("Error: Registration is currently closed.", "error");
+
     try {
+      console.log(registration);
       if (!registration) {
         const res = await api.post("/registrations/submit", {
-          academicYear: "2026/2027",
-          semester: 1,
+          academicYear: activePeriod.academicYear,
+          semester: activePeriod.semester,
           courseIds: [courseId],
         });
         setRegistration(res.data.data);
@@ -72,31 +89,48 @@ function AppContent() {
     }
   }
 
-  async function dropCourse(courseId) {
-    try {
-      const res = await api.post("/registrations/dropCourse", {
-        registrationId: registration._id,
-        courseId,
-      });
-      setRegistration(res.data.data);
-      notify("Success: Course dropped.");
-    } catch (err) {
-      notify(
-        `Error: ${err.response?.data?.message || "Failed to drop course"}`,
-        "error",
-      );
-    }
+  function promptDropCourse(courseId) {
+    setModalConfig({
+      isOpen: true,
+      title: "Drop Course",
+      message:
+        "Are you sure you want to drop this course? This action cannot be undone.",
+      isDestructive: true,
+      onConfirm: async () => {
+        setModalConfig({ isOpen: false });
+        try {
+          const res = await api.post("/registrations/dropCourse", {
+            registrationId: registration._id,
+            courseId,
+          });
+          setRegistration(res.data.data);
+          notify("Success: Course dropped.");
+        } catch (err) {
+          notify(
+            `Error: ${err.response?.data?.message || "Failed to drop course"}`,
+            "error",
+          );
+        }
+      },
+    });
   }
 
   if (loading)
     return (
-      <div style={{ padding: "50px", textAlign: "center" }}>
+      <div style={{ padding: "50px", textAlign: "center", fontSize: "18px" }}>
         Loading Portal...
       </div>
     );
-  if (!user) return <Login />;
 
-  // Determine page title for the top bar
+  // Render Auth Pages if not logged in
+  if (!user) {
+    return showRegister ? (
+      <Register onSwitchToLogin={() => setShowRegister(false)} />
+    ) : (
+      <Login onSwitchToRegister={() => setShowRegister(true)} />
+    );
+  }
+
   const pageTitles = {
     dashboard: "Dashboard",
     search: "Find courses",
@@ -116,31 +150,43 @@ function AppContent() {
       >
         <Toast message={message} onClose={() => setMessage(null)} />
 
-        {/* Student Routes */}
+        {/* Modal Injection */}
+        <ConfirmModal
+          isOpen={modalConfig.isOpen}
+          title={modalConfig.title}
+          message={modalConfig.message}
+          isDestructive={modalConfig.isDestructive}
+          onConfirm={modalConfig.onConfirm}
+          onCancel={() => setModalConfig({ isOpen: false })}
+        />
+
         {page === "dashboard" && (
           <StudentDashboard
             onSearch={() => setPage("search")}
             registration={registration}
-            onDrop={dropCourse}
+            onDrop={promptDropCourse}
             notify={notify}
           />
         )}
         {page === "search" && (
-          <CourseSearch registration={registration} onAdd={addCourse} />
+          <CourseSearch
+            registration={registration}
+            onAdd={executeAddCourse}
+            activePeriod={activePeriod}
+          />
         )}
         {page === "mycourses" && (
-          <MyCourses registration={registration} onDrop={dropCourse} />
+          <MyCourses registration={registration} onDrop={promptDropCourse} />
         )}
         {page === "profile" && (
           <Profile profileData={profileData} notify={notify} />
         )}
 
-        {/* Admin Routes */}
         {page === "admin" && (
           <AdminDashboard onManage={() => setPage("manage")} />
         )}
         {page === "manage" && <ManageCourses notify={notify} />}
-        {page === "students" && <StudentsPage />}
+        {page === "students" && <StudentsPage notify={notify} />}
       </Layout>
     </>
   );

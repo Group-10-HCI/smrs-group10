@@ -51,7 +51,12 @@ export default function ManageCourses({ notify }) {
         subtitle="Create courses and review the catalogue."
       />
       <div className="manage-grid">
-        <form className="panel add-course-form" onSubmit={submit}>
+        <form
+          className="panel add-course-form"
+          onSubmit={submit}
+          aria-describedby
+          aria-invalid="true"
+        >
           <div className="panel-heading">
             <div>
               <h2>Create a course</h2>

@@ -5,14 +5,26 @@ import { useAuth } from "../context/AuthContext";
 
 export default function Profile({ profileData, notify }) {
   const { user } = useAuth();
-  const [form, setForm] = useState(profileData || {});
+  const [form, setForm] = useState(
+    profileData || {
+      dateOfBirth: "",
+      gender: "",
+      nationality: "",
+      phone: "",
+      physicalAddress: "",
+      nextOfKin: { name: "", relationship: "", phone: "" },
+    },
+  );
   const [loading, setLoading] = useState(false);
 
   async function save(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await api.put("/profiles/updateProfile", {
+      await api.put("/profiles/updataProfile", {
+        dateOfBirth: form.dateOfBirth,
+        gender: form.gender,
+        nationality: form.nationality,
         phone: form.phone,
         physicalAddress: form.physicalAddress,
         nextOfKin: form.nextOfKin,
@@ -28,6 +40,8 @@ export default function Profile({ profileData, notify }) {
     }
   }
 
+  const completion = profileData?.completionPercentage || 0;
+
   return (
     <>
       <PageHeading
@@ -35,20 +49,71 @@ export default function Profile({ profileData, notify }) {
         title="My profile"
         subtitle="Keep your personal details up to date."
       />
+
+      {/* HCI: Profile Completion Indicator */}
+      <div
+        className="panel"
+        style={{
+          marginBottom: "20px",
+          background: "#EFF6FF",
+          border: "1px solid #BFDBFE",
+        }}
+      >
+        <strong>Profile Completion: {completion}%</strong>
+        {completion < 100 && (
+          <p className="muted" style={{ marginTop: "5px" }}>
+            Please complete all fields below to reach 100%.
+          </p>
+        )}
+      </div>
+
       <form className="panel profile-form" onSubmit={save}>
-        <div className="panel-heading">
+        <div className="panel-heading" aria-describedby aria-invalid="true">
           <div>
-            <h2>Personal information</h2>
+            <h2>Personal & Academic Information</h2>
           </div>
         </div>
         <div className="form-grid">
           <div className="field">
             <label>First Name (Immutable)</label>
-            <input value={user.firstname} disabled />
+            <input value={user.firstName} disabled aria-disabled="true" />
           </div>
           <div className="field">
-            <label>Email (Immutable)</label>
-            <input value={user.email} disabled />
+            <label>Last Name (Immutable)</label>
+            <input value={user.lastName || ""} disabled aria-disabled="true" />
+          </div>
+
+          <div className="field">
+            <label>Date of Birth</label>
+            <input
+              type="date"
+              value={form.dateOfBirth?.split("T")[0] || ""}
+              onChange={(e) =>
+                setForm({ ...form, dateOfBirth: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Gender</label>
+            <select
+              value={form.gender || ""}
+              onChange={(e) => setForm({ ...form, gender: e.target.value })}
+            >
+              <option value="">Select...</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div className="field">
+            <label>Nationality</label>
+            <input
+              value={form.nationality || ""}
+              onChange={(e) =>
+                setForm({ ...form, nationality: e.target.value })
+              }
+            />
           </div>
           <div className="field">
             <label>Phone Number</label>
@@ -57,7 +122,7 @@ export default function Profile({ profileData, notify }) {
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </div>
-          <div className="field">
+          <div className="field" style={{ gridColumn: "span 2" }}>
             <label>Physical Address</label>
             <input
               value={form.physicalAddress || ""}
@@ -67,6 +132,61 @@ export default function Profile({ profileData, notify }) {
             />
           </div>
         </div>
+
+        <div
+          className="panel-heading"
+          style={{
+            marginTop: "20px",
+            borderTop: "1px solid #eee",
+            paddingTop: "20px",
+          }}
+        >
+          <div>
+            <h2>Next of Kin (Emergency Contact)</h2>
+          </div>
+        </div>
+        <div className="form-grid">
+          <div className="field">
+            <label>Contact Name</label>
+            <input
+              value={form.nextOfKin?.name || ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nextOfKin: { ...form.nextOfKin, name: e.target.value },
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Relationship</label>
+            <input
+              value={form.nextOfKin?.relationship || ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nextOfKin: {
+                    ...form.nextOfKin,
+                    relationship: e.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Contact Phone</label>
+            <input
+              value={form.nextOfKin?.phone || ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nextOfKin: { ...form.nextOfKin, phone: e.target.value },
+                })
+              }
+            />
+          </div>
+        </div>
+
         <div className="form-actions">
           <button className="primary-btn" type="submit" disabled={loading}>
             {loading ? "Saving..." : "Save changes"}

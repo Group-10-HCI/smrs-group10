@@ -13,6 +13,41 @@ export function PageHeading({ eyebrow, title, subtitle, action }) {
   );
 }
 
+export function ConfirmModal({
+  isOpen,
+  title,
+  message,
+  onConfirm,
+  onCancel,
+  isDestructive,
+}) {
+  if (!isOpen) return null;
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <div className="modal-content">
+        <h2 id="modal-title">{title}</h2>
+        <p>{message}</p>
+        <div className="modal-actions">
+          <button className="secondary-btn" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            className={isDestructive ? "primary-btn danger" : "primary-btn"}
+            onClick={onConfirm}
+          >
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StatCard({ icon: Icon, label, value, detail }) {
   return (
     <div className="stat-card">
@@ -34,6 +69,7 @@ export function Toast({ message, onClose }) {
     <div
       className={`toast ${message.type}`}
       role={message.type === "error" ? "alert" : "status"}
+      aria-live="polite"
     >
       {message.type === "error" ? (
         <AlertCircle size={20} aria-hidden="true" />

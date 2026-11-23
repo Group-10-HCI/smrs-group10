@@ -3,7 +3,7 @@ import { Search, Plus, CheckCircle2 } from "lucide-react";
 import { PageHeading } from "../components/UI";
 import api from "../api/axios";
 
-export default function CourseSearch({ registration, onAdd }) {
+export default function CourseSearch({ registration, onAdd, activePeriod }) {
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -85,12 +85,14 @@ export default function CourseSearch({ registration, onAdd }) {
                       ? "secondary-btn full-btn"
                       : "primary-btn full-btn"
                   }
-                  disabled={registeredIds.includes(c._id)}
+                  disabled={registeredIds.includes(c._id) || !activePeriod}
                   onClick={() => onAdd(c._id)}
                 >
-                  {registeredIds.includes(c._id) ? (
+                  {!activePeriod ? (
+                    "Registration Closed"
+                  ) : registeredIds.includes(c._id) ? (
                     <>
-                      <CheckCircle2 size={17} /> Already registered
+                      <CheckCircle2 size={17} /> Registered
                     </>
                   ) : (
                     <>
