@@ -32,6 +32,15 @@ function AppContent() {
     setTimeout(() => setMessage(null), 4000);
   };
 
+  async function refreshProfileData() {
+    try {
+      const profRes = await api.get("/profiles/getProfile");
+      setProfileData(profRes.data.data);
+    } catch (e) {
+      console.error("Failed to refresh profile", e);
+    }
+  }
+
   useEffect(() => {
     if (user?.role === "student") {
       async function fetchData() {
@@ -179,7 +188,11 @@ function AppContent() {
           <MyCourses registration={registration} onDrop={promptDropCourse} />
         )}
         {page === "profile" && (
-          <Profile profileData={profileData} notify={notify} />
+          <Profile
+            profileData={profileData}
+            notify={notify}
+            onProfileUpdate={refreshProfileData}
+          />
         )}
 
         {page === "admin" && (

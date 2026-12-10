@@ -3,36 +3,41 @@ import { PageHeading } from "../components/UI";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
-export default function Profile({ profileData, notify }) {
+export default function Profile({ profileData, notify, onProfileUpdate }) {
   const { user } = useAuth();
-  const [form, setForm] = useState(
-    profileData || {
-      dateOfBirth: "",
-      gender: "",
-      nationality: "",
-      phone: "",
-      physicalAddress: "",
-      nextOfKin: { name: "", relationship: "", phone: "" },
+
+  // Initialize state with existing data or empty strings
+  const [form, setForm] = useState({
+    dateOfBirth: profileData?.dateOfBirth
+      ? profileData.dateOfBirth.split("T")[0]
+      : "",
+    gender: profileData?.gender || "",
+    nationality: profileData?.nationality || "",
+    phone: profileData?.phone || "",
+    physicalAddress: profileData?.physicalAddress || "",
+    nextOfKin: {
+      name: profileData?.nextOfKin?.name || "",
+      relationship: profileData?.nextOfKin?.relationship || "",
+      phone: profileData?.nextOfKin?.phone || "",
     },
-  );
+  });
+
   const [loading, setLoading] = useState(false);
+  const completion = profileData?.completionPercentage || 0;
 
   async function save(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.put("/profiles/updataProfile", {
-        dateOfBirth: form.dateOfBirth,
-        gender: form.gender,
-        nationality: form.nationality,
-        phone: form.phone,
-        physicalAddress: form.physicalAddress,
-        nextOfKin: form.nextOfKin,
-      });
-      notify("Profile updated successfully.");
+      await api.put("/profiles/updateProfile", form);
+      notify("Success: Profile updated successfully.");
+
+      if (onProfileUpdate) {
+        await onProfileUpdate();
+      }
     } catch (err) {
       notify(
-        `Error: ${err.response?.data?.message || "Failed to update"}`,
+        `Error: ${err.response?.data?.message || "Failed to update profile"}`,
         "error",
       );
     } finally {
@@ -40,7 +45,7 @@ export default function Profile({ profileData, notify }) {
     }
   }
 
-  const completion = profileData?.completionPercentage || 0;
+  if (loading) return <p>Loading data...</p>;
 
   return (
     <>
@@ -55,8 +60,8 @@ export default function Profile({ profileData, notify }) {
         className="panel"
         style={{
           marginBottom: "20px",
-          background: "#EFF6FF",
-          border: "1px solid #BFDBFE",
+          background: completion === 100 ? "#ECFDF3" : "#EFF6FF",
+          border: `1px solid ${completion === 100 ? "#067647" : "#BFDBFE"}`,
         }}
       >
         <strong>Profile Completion: {completion}%</strong>
@@ -68,7 +73,7 @@ export default function Profile({ profileData, notify }) {
       </div>
 
       <form className="panel profile-form" onSubmit={save}>
-        <div className="panel-heading" aria-describedby aria-invalid="true">
+        <div className="panel-heading">
           <div>
             <h2>Personal & Academic Information</h2>
           </div>
@@ -76,18 +81,22 @@ export default function Profile({ profileData, notify }) {
         <div className="form-grid">
           <div className="field">
             <label>First Name (Immutable)</label>
-            <input value={user.firstName} disabled aria-disabled="true" />
+            <input value={user.firstname} disabled aria-disabled="true" />
           </div>
           <div className="field">
             <label>Last Name (Immutable)</label>
             <input value={user.lastName || ""} disabled aria-disabled="true" />
+          </div>
+          <div className="field">
+            <label>Email (Immutable)</label>
+            <input value={user.email} disabled aria-disabled="true" />
           </div>
 
           <div className="field">
             <label>Date of Birth</label>
             <input
               type="date"
-              value={form.dateOfBirth?.split("T")[0] || ""}
+              value={form.dateOfBirth}
               onChange={(e) =>
                 setForm({ ...form, dateOfBirth: e.target.value })
               }
@@ -96,7 +105,7 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Gender</label>
             <select
-              value={form.gender || ""}
+              value={form.gender}
               onChange={(e) => setForm({ ...form, gender: e.target.value })}
             >
               <option value="">Select...</option>
@@ -109,7 +118,7 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Nationality</label>
             <input
-              value={form.nationality || ""}
+              value={form.nationality}
               onChange={(e) =>
                 setForm({ ...form, nationality: e.target.value })
               }
@@ -118,14 +127,14 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Phone Number</label>
             <input
-              value={form.phone || ""}
+              value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </div>
           <div className="field" style={{ gridColumn: "span 2" }}>
             <label>Physical Address</label>
             <input
-              value={form.physicalAddress || ""}
+              value={form.physicalAddress}
               onChange={(e) =>
                 setForm({ ...form, physicalAddress: e.target.value })
               }
@@ -149,7 +158,7 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Contact Name</label>
             <input
-              value={form.nextOfKin?.name || ""}
+              value={form.nextOfKin.name}
               onChange={(e) =>
                 setForm({
                   ...form,
@@ -161,7 +170,7 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Relationship</label>
             <input
-              value={form.nextOfKin?.relationship || ""}
+              value={form.nextOfKin.relationship}
               onChange={(e) =>
                 setForm({
                   ...form,
@@ -176,7 +185,7 @@ export default function Profile({ profileData, notify }) {
           <div className="field">
             <label>Contact Phone</label>
             <input
-              value={form.nextOfKin?.phone || ""}
+              value={form.nextOfKin.phone}
               onChange={(e) =>
                 setForm({
                   ...form,
