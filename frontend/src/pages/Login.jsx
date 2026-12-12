@@ -1,11 +1,19 @@
-import { useState } from "react";
-import { GraduationCap, AlertCircle, ChevronRight } from "lucide-react";
+import { useState, useRef } from "react";
+import {
+  GraduationCap,
+  AlertCircle,
+  ChevronRight,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login({ onSwitchToRegister }) {
   const { login } = useAuth();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordRef = useRef(""); // To clear it on error
 
   async function submit(e) {
     e.preventDefault();
@@ -24,10 +32,12 @@ export default function Login({ onSwitchToRegister }) {
     try {
       await login(email, password);
     } catch (err) {
-      // Handle backend Joi / ApiError messages
       setError(
         `Error: ${err.response?.data?.message || "Invalid email or password."}`,
       );
+      // Clear the password field on failure (HCI-006)
+      e.target.reset();
+      setShowPassword(false);
     } finally {
       setIsLoading(false);
     }
@@ -83,16 +93,46 @@ export default function Login({ onSwitchToRegister }) {
             type="email"
             placeholder="you@example.com"
             autoComplete="username"
-          />
-
+          />  
           <label htmlFor="login-password">Password</label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            placeholder="Enter your password"
-            autoComplete="current-password"
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              style={{ paddingRight: "40px" }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: "10px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#64748b",
+                minHeight: "auto",
+                padding: "4px",
+              }}
+            >
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+
+          <button
+            className="primary-btn full-btn"
+            type="submit"
+            disabled={isLoading}
+          >
+            {isLoading ? "Signing in..." : "Sign in"} <ChevronRight size={18} />
+          </button>
+
           <p className="login-hint">
             Don't have an account?{" "}
             <button
@@ -110,14 +150,6 @@ export default function Login({ onSwitchToRegister }) {
               Register here
             </button>
           </p>
-
-          <button
-            className="primary-btn full-btn"
-            type="submit"
-            disabled={isLoading}
-          >
-            {isLoading ? "Signing in..." : "Sign in"} <ChevronRight size={18} />
-          </button>
         </form>
       </section>
     </div>

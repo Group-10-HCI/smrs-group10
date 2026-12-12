@@ -55,6 +55,7 @@ const me = asyncHandler(async (req, res) => {
             id: u._id,
             username: u.username,
             firstname: u.firstName,
+            lastname: u.lastName,
             email: u.email,
             role: u.role,
             status: u.status,

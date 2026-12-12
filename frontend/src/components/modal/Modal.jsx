@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Button from "../button/Button";
 import styles from "./Modal.module.css";
 

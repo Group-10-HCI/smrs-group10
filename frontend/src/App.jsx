@@ -42,7 +42,11 @@ function AppContent() {
   }
 
   useEffect(() => {
-    if (user?.role === "student") {
+    if (user?.role === "admin" || user?.role === "registration_officer") {
+      setPage("admin");
+    } else if (user?.role === "student") {
+      setPage("dashboard");
+
       async function fetchData() {
         try {
           const periodRes = await api.get("/periods/active");
@@ -59,7 +63,7 @@ function AppContent() {
         }
 
         try {
-          const profRes = await api.get("/profiles/getProfile");
+          const profRes = await api.get("/profiles/me");
           setProfileData(profRes.data.data);
         } catch (e) {
           /* No profile yet */
@@ -74,7 +78,6 @@ function AppContent() {
       return notify("Error: Registration is currently closed.", "error");
 
     try {
-      console.log(registration);
       if (!registration) {
         const res = await api.post("/registrations/submit", {
           academicYear: activePeriod.academicYear,
@@ -169,7 +172,7 @@ function AppContent() {
           onCancel={() => setModalConfig({ isOpen: false })}
         />
 
-        {page === "dashboard" && (
+        {page === "dashboard" && user?.role === "student" && (
           <StudentDashboard
             onSearch={() => setPage("search")}
             registration={registration}
@@ -177,6 +180,7 @@ function AppContent() {
             notify={notify}
           />
         )}
+
         {page === "search" && (
           <CourseSearch
             registration={registration}

@@ -109,7 +109,6 @@ export default function StudentDashboard({ onSearch, onDrop, notify }) {
             </div>
             <UserRound size={20} />
           </div>
-          {console.log(data)}
           <div className="profile-avatar">{user.firstname.charAt(0)}</div>
           <h3>
             {user.firstname} {user.lastName}

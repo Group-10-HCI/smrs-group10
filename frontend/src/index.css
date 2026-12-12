@@ -1391,3 +1391,54 @@ td,
 .stat-card small {
   font-size: 16px !important;
 }
+
+/* --- Registration Page Enhancements --- */
+.input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-icon {
+  position: absolute;
+  left: 14px;
+  color: #697586;
+  pointer-events: none;
+}
+
+.input-icon-wrap input {
+  padding-left: 42px !important; /* Make room for the icon */
+  width: 100%;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #697586;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  min-height: auto !important; /* Override the global 48px button height */
+}
+
+.eye-btn:hover {
+  color: #1f2933;
+}
+
+/* Layout tweak for side-by-side names */
+.form-grid.two-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 600px) {
+  .form-grid.two-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
