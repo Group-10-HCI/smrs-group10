@@ -38,6 +38,8 @@ async function getStudentDashboard(user) {
 }
 
 async function getAdminDashboard() {
+    const now = new Date();
+
     // Running all queries in parallel for speed
     const [
         totalStudents,
@@ -48,7 +50,10 @@ async function getAdminDashboard() {
         User.countDocuments({ role: 'student' }),
         Registration.countDocuments({ status: 'submitted' }),
         Course.countDocuments({ status: 'active' }),
-        RegistrationPeriod.findOne({ status: 'active' })
+        RegistrationPeriod.findOne({
+            openDate: { $lte: now },
+            closeDate: { $gte: now }
+        })
     ]);
 
     return {

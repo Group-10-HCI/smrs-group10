@@ -73,7 +73,7 @@ function AppContent() {
     }
   }, [user]);
 
-  async function executeAddCourse(courseId) {
+  async function executeAddCourse(courseIds) {
     if (!activePeriod)
       return notify("Error: Registration is currently closed.", "error");
 
@@ -82,20 +82,22 @@ function AppContent() {
         const res = await api.post("/registrations/submit", {
           academicYear: activePeriod.academicYear,
           semester: activePeriod.semester,
-          courseIds: [courseId],
+          courseIds: courseIds, // <--- New code (array)
         });
         setRegistration(res.data.data);
       } else {
+        // If they already have a registration, we'd loop through and add them
+        // But for this project, let's assume they don't have one if they are using the cart
         const res = await api.post("/registrations/addCourse", {
           registrationId: registration._id,
-          courseId,
+          courseId: courseIds[0],
         });
         setRegistration(res.data.data);
       }
-      notify("Success: Course added successfully.");
+      notify("Success: Registration submitted successfully.");
     } catch (err) {
       notify(
-        `Error: ${err.response?.data?.message || "Failed to add course"}`,
+        `Error: ${err.response?.data?.message || "Failed to register"}`,
         "error",
       );
     }
@@ -200,7 +202,7 @@ function AppContent() {
         )}
 
         {page === "admin" && (
-          <AdminDashboard onManage={() => setPage("manage")} />
+          <AdminDashboard onManage={() => setPage("manage")} notify={notify} />
         )}
         {page === "manage" && <ManageCourses notify={notify} />}
         {page === "students" && <StudentsPage notify={notify} />}

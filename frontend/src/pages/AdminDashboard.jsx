@@ -7,25 +7,36 @@ import {
   CalendarDays,
   CheckCircle,
   XCircle,
+  Settings,
 } from "lucide-react";
 import api from "../api/axios";
 
-export default function AdminDashboard({ onManage }) {
+export default function AdminDashboard({ onManage, notify }) {
   const [stats, setStats] = useState(null);
   const [pending, setPending] = useState([]);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const res = await api.get("/dashboard/admin");
-        setStats(res.data.data);
+  // Modal State for creating period
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
+  const [periodForm, setPeriodForm] = useState({
+    academicYear: "2026/2027",
+    semester: 1,
+    openDate: "",
+    closeDate: "",
+  });
 
-        const pendingRes = await api.get("/registrations/pending");
-        setPending(pendingRes.data.data);
-      } catch (err) {
-        console.error(err);
-      }
+  async function fetchData() {
+    try {
+      const statsRes = await api.get("/dashboard/admin");
+      setStats(statsRes.data.data);
+
+      const pendingRes = await api.get("/registrations/pending");
+      setPending(pendingRes.data.data);
+    } catch (err) {
+      console.error(err);
     }
+  }
+
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -33,7 +44,7 @@ export default function AdminDashboard({ onManage }) {
     try {
       await api.patch(`/registrations/${id}/approve`);
       notify("Registration approved successfully.");
-      fetchData(); // Refresh the list
+      fetchData();
     } catch (err) {
       notify(
         `Error: ${err.response?.data?.message || "Failed to approve"}`,
@@ -43,14 +54,12 @@ export default function AdminDashboard({ onManage }) {
   }
 
   async function handleReject(id) {
-    // Using prompt for a quick reason, but a modal is better if you have time
     const reason = window.prompt("Enter rejection reason:");
     if (!reason) return;
-
     try {
       await api.patch(`/registrations/${id}/reject`, { reason });
       notify("Registration rejected.");
-      fetchData(); // Refresh the list
+      fetchData();
     } catch (err) {
       notify(
         `Error: ${err.response?.data?.message || "Failed to reject"}`,
@@ -59,20 +68,48 @@ export default function AdminDashboard({ onManage }) {
     }
   }
 
+  async function handleCreatePeriod(e) {
+    e.preventDefault();
+    try {
+      // Backend Joi requires dates in ISO format
+      const payload = {
+        ...periodForm,
+        openDate: new Date(periodForm.openDate).toISOString(),
+        closeDate: new Date(periodForm.closeDate).toISOString(),
+        status: "active",
+      };
+
+      console.log(payload);
+
+      const result = await api.post("/periods/createPeriod", payload);
+      console.log(result);
+      notify("Success: Registration period activated!");
+      setIsPeriodModalOpen(false);
+      fetchData(); // Refresh stats
+    } catch (err) {
+      notify(
+        `Error: ${err.response?.data?.message || "Failed to create period"}`,
+        "error",
+      );
+    }
+  }
+
   if (!stats) return <p>Loading admin stats...</p>;
+  console.log(stats);
 
   return (
     <>
       <PageHeading
         eyebrow="ADMINISTRATION"
         title="Admin overview"
-        subtitle="Monitor course registration and manage the academic catalogue."
+        subtitle="Monitor and manage student registrations."
         action={
           <button className="primary-btn" onClick={onManage}>
             Manage Courses
           </button>
         }
       />
+
       <div className="stats-grid">
         <StatCard
           icon={Users}
@@ -89,26 +126,24 @@ export default function AdminDashboard({ onManage }) {
         <StatCard
           icon={ClipboardList}
           label="Pending Regs"
-          value={stats.pendingRegistrations}
+          value={pending.length}
           detail="Awaiting review"
         />
       </div>
-      <div className="content-grid">
+
+      <div className="content-grid" style={{ marginBottom: "24px" }}>
         <section className="panel period-panel">
           <div className="panel-heading">
             <div>
               <h2>Registration period</h2>
-              <p>Current active period.</p>
+              <p>Control the active window.</p>
             </div>
             <CalendarDays size={21} />
           </div>
-          <span
-            className={`large-status ${stats.activePeriod ? "open" : "closed"}`}
-          >
-            {stats.activePeriod ? "Open" : "Closed"}
-          </span>
-          {stats.activePeriod && (
+
+          {stats.activePeriod ? (
             <>
+              <span className="large-status open">Open</span>
               <p className="muted">
                 {stats.activePeriod.academicYear} · Semester{" "}
                 {stats.activePeriod.semester}
@@ -118,10 +153,25 @@ export default function AdminDashboard({ onManage }) {
                 {new Date(stats.activePeriod.closes).toLocaleDateString()}
               </p>
             </>
+          ) : (
+            <>
+              <span className="large-status closed">Closed</span>
+              <p className="muted">
+                There is no active registration period right now.
+              </p>
+            </>
           )}
+
+          <button
+            className="secondary-btn full-btn"
+            style={{ marginTop: "16px" }}
+            onClick={() => setIsPeriodModalOpen(true)}
+          >
+            <Settings size={18} /> Set New Period
+          </button>
         </section>
       </div>
-      <br />
+
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -139,7 +189,7 @@ export default function AdminDashboard({ onManage }) {
                 <tr>
                   <th>Student</th>
                   <th>Courses</th>
-                  <th>Total Credits</th>
+                  <th>Credits</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -197,6 +247,91 @@ export default function AdminDashboard({ onManage }) {
           </div>
         )}
       </section>
+
+      {/* CREATE PERIOD MODAL */}
+      {isPeriodModalOpen && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content">
+            <h2>Set Registration Period</h2>
+            <p className="muted">
+              Create an active window for students to register for courses.
+            </p>
+
+            <form onSubmit={handleCreatePeriod}>
+              <div className="field">
+                <label>Academic Year (e.g., 2026/2027)</label>
+                <input
+                  required
+                  value={periodForm.academicYear}
+                  onChange={(e) =>
+                    setPeriodForm({
+                      ...periodForm,
+                      academicYear: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field">
+                <label>Semester</label>
+                <select
+                  value={periodForm.semester}
+                  onChange={(e) =>
+                    setPeriodForm({
+                      ...periodForm,
+                      semester: Number(e.target.value),
+                    })
+                  }
+                >
+                  <option value={1}>Semester 1</option>
+                  <option value={2}>Semester 2</option>
+                </select>
+              </div>
+
+              <div className="form-grid two-fields">
+                <div className="field">
+                  <label>Opens On</label>
+                  <input
+                    type="date"
+                    required
+                    value={periodForm.openDate}
+                    onChange={(e) =>
+                      setPeriodForm({ ...periodForm, openDate: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label>Closes On</label>
+                  <input
+                    type="date"
+                    required
+                    value={periodForm.closeDate}
+                    onChange={(e) =>
+                      setPeriodForm({
+                        ...periodForm,
+                        closeDate: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="modal-actions" style={{ marginTop: "24px" }}>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setIsPeriodModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="primary-btn">
+                  Activate Period
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

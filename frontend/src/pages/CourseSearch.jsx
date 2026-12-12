@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
-import { Search, Plus, CheckCircle2 } from "lucide-react";
+import { Search, Plus, CheckCircle2, X, BookDown } from "lucide-react";
 import { PageHeading } from "../components/UI";
 import api from "../api/axios";
 
-export default function CourseSearch({ registration, onAdd, activePeriod }) {
+export default function CourseSearch({
+  registration,
+  onAdd,
+  activePeriod,
+  notify,
+}) {
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Cart State
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
 
   useEffect(() => {
     async function fetchCourses() {
       try {
         const res = await api.get("/courses/viewCourses");
-        // Map backend format to UI format
         const mapped = res.data.data.map((c) => ({
           _id: c._id,
           code: c.code,
@@ -20,8 +28,6 @@ export default function CourseSearch({ registration, onAdd, activePeriod }) {
           department: c.department,
           credits: c.creditHours,
           description: c.description,
-          enrolled: 0, // Backend doesn't return capacity for now
-          capacity: 100,
         }));
         setCourses(mapped);
       } catch (err) {
@@ -40,6 +46,38 @@ export default function CourseSearch({ registration, onAdd, activePeriod }) {
   );
 
   const registeredIds = registration?.courses.map((c) => c.course._id) || [];
+  const cartIds = cart.map((c) => c._id);
+  const totalCartCredits = cart.reduce((sum, c) => sum + c.credits, 0);
+
+  function toggleCart(course) {
+    if (cartIds.includes(course._id)) {
+      setCart(cart.filter((c) => c._id !== course._id));
+    } else {
+      if (totalCartCredits + course.credits > 21) {
+        return notify(
+          "Error: You cannot exceed 21 credits in one semester.",
+          "error",
+        );
+      }
+      setCart([...cart, course]);
+    }
+  }
+
+  async function submitCart() {
+    if (totalCartCredits < 12) {
+      return notify(
+        "Error: You must register for at least 12 credits.",
+        "error",
+      );
+    }
+    try {
+      await onAdd(cart.map((c) => c._id)); // Sends array of IDs to App.jsx
+      setCart([]);
+      setShowCart(false);
+    } catch (err) {
+      // Error handled in App.jsx
+    }
+  }
 
   return (
     <>
@@ -48,9 +86,11 @@ export default function CourseSearch({ registration, onAdd, activePeriod }) {
         title="Find your next course"
         subtitle="Search available courses and add them to your semester registration."
       />
-      <div className="panel search-panel">
-        <div className="search-controls">
-          <div className="search-input-wrap">
+
+      {/* Search Bar & Cart Button */}
+      <div className="panel search-panel" style={{ marginBottom: "20px" }}>
+        <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+          <div className="search-input-wrap" style={{ flex: 1 }}>
             <Search size={19} />
             <input
               aria-label="Search courses"
@@ -59,16 +99,26 @@ export default function CourseSearch({ registration, onAdd, activePeriod }) {
               placeholder="Search by course name or code..."
             />
           </div>
+          <button
+            className="primary-btn"
+            onClick={() => setShowCart(true)}
+            style={{ display: "flex", gap: "8px" }}
+          >
+            <BookDown size={18} />
+            Course List ({totalCartCredits} credits)
+          </button>
         </div>
-        <div className="results-heading">
-          <strong>{filtered.length} courses found</strong>
-        </div>
+      </div>
 
-        {loading ? (
-          <p>Loading courses...</p>
-        ) : (
-          <div className="catalog-grid">
-            {filtered.map((c) => (
+      {loading ? (
+        <p>Loading courses...</p>
+      ) : (
+        <div className="catalog-grid">
+          {filtered.map((c) => {
+            const isRegistered = registeredIds.includes(c._id);
+            const isInCart = cartIds.includes(c._id);
+
+            return (
               <article className="catalog-card" key={c._id}>
                 <div className="catalog-top">
                   <span className="course-code">{c.code}</span>
@@ -81,30 +131,91 @@ export default function CourseSearch({ registration, onAdd, activePeriod }) {
                 </div>
                 <button
                   className={
-                    registeredIds.includes(c._id)
+                    isRegistered || isInCart
                       ? "secondary-btn full-btn"
                       : "primary-btn full-btn"
                   }
-                  disabled={registeredIds.includes(c._id) || !activePeriod}
-                  onClick={() => onAdd(c._id)}
+                  disabled={isRegistered || !activePeriod}
+                  onClick={() => toggleCart(c)}
                 >
                   {!activePeriod ? (
                     "Registration Closed"
-                  ) : registeredIds.includes(c._id) ? (
+                  ) : isRegistered ? (
                     <>
-                      <CheckCircle2 size={17} /> Registered
+                      <CheckCircle2 size={17} /> Already registered
+                    </>
+                  ) : isInCart ? (
+                    <>
+                      <X size={17} /> Remove from Course List
                     </>
                   ) : (
                     <>
-                      <Plus size={17} /> Add course
+                      <Plus size={17} /> Add to Course List
                     </>
                   )}
                 </button>
               </article>
-            ))}
+            );
+          })}
+        </div>
+      )}
+
+      {/* Cart Modal */}
+      {showCart && (
+        <div className="modal-overlay" role="dialog" aria-modal="true">
+          <div className="modal-content" style={{ maxWidth: "600px" }}>
+            <h2>Review Your Registration</h2>
+            <p className="muted">
+              You have selected {totalCartCredits} credits. You need between 12
+              and 21 credits to submit.
+            </p>
+
+            <div
+              style={{
+                margin: "20px 0",
+                maxHeight: "300px",
+                overflowY: "auto",
+              }}
+            >
+              {cart.length === 0 ? (
+                <p>Your cart is empty.</p>
+              ) : (
+                cart.map((c) => (
+                  <div key={c._id} className="course-row">
+                    <div className="course-code">{c.code}</div>
+                    <div className="course-info">
+                      <strong>{c.title}</strong>
+                      <span>{c.credits} credits</span>
+                    </div>
+                    <button
+                      className="text-danger"
+                      onClick={() => toggleCart(c)}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button
+                className="secondary-btn"
+                onClick={() => setShowCart(false)}
+              >
+                Keep Searching
+              </button>
+              <button
+                className="primary-btn"
+                onClick={submitCart}
+                disabled={totalCartCredits < 12 || totalCartCredits > 21}
+              >
+                Submit Registration
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }

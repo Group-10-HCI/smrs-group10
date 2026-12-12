@@ -54,7 +54,7 @@ const getAllStudents = asyncHandler(async (req, res) => {
         const profile = profiles.find(p => p.user.toString() === student._id.toString());
         return {
             _id: student._id,
-            name: `${student.firstName} ${student.lastName}`,
+            name: `${student.firstName} ${student.lastName || ''}`.trim(),
             email: student.email,
             programme: profile?.programme ? profile.programme.name : 'Not Assigned'
         };

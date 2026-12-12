@@ -85,7 +85,7 @@ export default function Profile({ profileData, notify, onProfileUpdate }) {
           </div>
           <div className="field">
             <label>Last Name (Immutable)</label>
-            <input value={user.lastName || ""} disabled aria-disabled="true" />
+            <input value={user.lastname || ""} disabled aria-disabled="true" />
           </div>
           <div className="field">
             <label>Email (Immutable)</label>
