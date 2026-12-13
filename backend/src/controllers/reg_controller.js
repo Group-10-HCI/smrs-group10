@@ -5,7 +5,7 @@ const ApiError = require('../utils/ApiError');
 
 
 const submitRegistration = asyncHandler(async (req, res) => {
-    const registration = await regService.submitRegistration(req.user.id, req.body);
+    const registration = await regService.submitRegistration(req.user._id, req.body);
     res.status(201).json({
         success: true,
         message: 'Course registration successfully submitted.',
@@ -22,7 +22,7 @@ const getMyRegistration = asyncHandler(async (req, res) => {
     }
 
     const registration = await Registration.findOne({
-        student: req.user.id,
+        student: req.user._id,
         academicYear,
         semester
     }).populate('courses.course', 'code name creditHours');

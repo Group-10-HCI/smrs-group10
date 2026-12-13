@@ -8,7 +8,7 @@ export default function StudentsPage({ notify }) {
   const [programmes, setProgrammes] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedProg, setSelectedProg] = useState({});
-  const [viewStudent, setViewStudent] = useState(null); // For the details modal
+  const [viewStudent, setViewStudent] = useState(null);
 
   async function fetchData() {
     try {

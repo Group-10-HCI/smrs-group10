@@ -79,10 +79,7 @@ export default function AdminDashboard({ onManage, notify }) {
         status: "active",
       };
 
-      console.log(payload);
-
       const result = await api.post("/periods/createPeriod", payload);
-      console.log(result);
       notify("Success: Registration period activated!");
       setIsPeriodModalOpen(false);
       fetchData(); // Refresh stats
@@ -95,7 +92,6 @@ export default function AdminDashboard({ onManage, notify }) {
   }
 
   if (!stats) return <p>Loading admin stats...</p>;
-  console.log(stats);
 
   return (
     <>

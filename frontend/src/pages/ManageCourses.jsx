@@ -106,6 +106,9 @@ export default function ManageCourses({ notify }) {
               <label>Level</label>
               <input
                 type="number"
+                max="4"
+                min="0.5"
+                step="0.5"
                 value={form.level}
                 onChange={(e) =>
                   setForm({ ...form, level: Number(e.target.value) })

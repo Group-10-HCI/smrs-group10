@@ -79,6 +79,8 @@ export default function CourseSearch({
     }
   }
 
+  const isMissingProgramme = courses.length === 0 && !search && activePeriod;
+
   return (
     <>
       <PageHeading
@@ -113,108 +115,131 @@ export default function CourseSearch({
       {loading ? (
         <p>Loading courses...</p>
       ) : (
-        <div className="catalog-grid">
-          {filtered.map((c) => {
-            const isRegistered = registeredIds.includes(c._id);
-            const isInCart = cartIds.includes(c._id);
-
-            return (
-              <article className="catalog-card" key={c._id}>
-                <div className="catalog-top">
-                  <span className="course-code">{c.code}</span>
-                </div>
-                <h3>{c.title}</h3>
-                <p>{c.description}</p>
-                <div className="catalog-meta">
-                  <span>{c.department}</span>
-                  <span>{c.credits} credits</span>
-                </div>
-                <button
-                  className={
-                    isRegistered || isInCart
-                      ? "secondary-btn full-btn"
-                      : "primary-btn full-btn"
-                  }
-                  disabled={isRegistered || !activePeriod}
-                  onClick={() => toggleCart(c)}
-                >
-                  {!activePeriod ? (
-                    "Registration Closed"
-                  ) : isRegistered ? (
-                    <>
-                      <CheckCircle2 size={17} /> Already registered
-                    </>
-                  ) : isInCart ? (
-                    <>
-                      <X size={17} /> Remove from Course List
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={17} /> Add to Course List
-                    </>
-                  )}
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Cart Modal */}
-      {showCart && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-content" style={{ maxWidth: "600px" }}>
-            <h2>Review Your Registration</h2>
-            <p className="muted">
-              You have selected {totalCartCredits} credits. You need between 12
-              and 21 credits to submit.
-            </p>
-
+        <>
+          {isMissingProgramme ? (
             <div
+              className="empty-state"
               style={{
-                margin: "20px 0",
-                maxHeight: "300px",
-                overflowY: "auto",
+                background: "#FEF3F2",
+                border: "1px solid #B42318",
+                padding: "30px",
               }}
             >
-              {cart.length === 0 ? (
-                <p>Your cart is empty.</p>
-              ) : (
-                cart.map((c) => (
-                  <div key={c._id} className="course-row">
-                    <div className="course-code">{c.code}</div>
-                    <div className="course-info">
-                      <strong>{c.title}</strong>
+              <strong style={{ color: "#B42318", fontSize: "20px" }}>
+                Programme Not Assigned
+              </strong>
+              <p style={{ color: "#B42318" }}>
+                You cannot register for courses yet because an Administrator
+                hasn't assigned you to a programme. Please contact the academic
+                office.
+              </p>
+            </div>
+          ) : (
+            <div className="catalog-grid">
+              {filtered.map((c) => {
+                const isRegistered = registeredIds.includes(c._id);
+                const isInCart = cartIds.includes(c._id);
+
+                return (
+                  <article className="catalog-card" key={c._id}>
+                    <div className="catalog-top">
+                      <span className="course-code">{c.code}</span>
+                    </div>
+                    <h3>{c.title}</h3>
+                    <p>{c.description}</p>
+                    <div className="catalog-meta">
+                      <span>{c.department}</span>
                       <span>{c.credits} credits</span>
                     </div>
                     <button
-                      className="text-danger"
+                      className={
+                        isRegistered || isInCart
+                          ? "secondary-btn full-btn"
+                          : "primary-btn full-btn"
+                      }
+                      disabled={isRegistered || !activePeriod}
                       onClick={() => toggleCart(c)}
                     >
-                      <X size={16} />
+                      {!activePeriod ? (
+                        "Registration Closed"
+                      ) : isRegistered ? (
+                        <>
+                          <CheckCircle2 size={17} /> Already registered
+                        </>
+                      ) : isInCart ? (
+                        <>
+                          <X size={17} /> Remove from Course List
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={17} /> Add to Course List
+                        </>
+                      )}
                     </button>
-                  </div>
-                ))
-              )}
+                  </article>
+                );
+              })}
             </div>
+          )}
 
-            <div className="modal-actions">
-              <button
-                className="secondary-btn"
-                onClick={() => setShowCart(false)}
-              >
-                Keep Searching
-              </button>
-              <button
-                className="primary-btn"
-                onClick={submitCart}
-                disabled={totalCartCredits < 12 || totalCartCredits > 21}
-              >
-                Submit Registration
-              </button>
+          {/* Cart Modal */}
+          {showCart && (
+            <div className="modal-overlay" role="dialog" aria-modal="true">
+              <div className="modal-content" style={{ maxWidth: "600px" }}>
+                <h2>Review Your Registration</h2>
+                <p className="muted">
+                  You have selected {totalCartCredits} credits. You need between
+                  12 and 21 credits to submit.
+                </p>
+
+                <div
+                  style={{
+                    margin: "20px 0",
+                    maxHeight: "300px",
+                    overflowY: "auto",
+                  }}
+                >
+                  {cart.length === 0 ? (
+                    <p>Your cart is empty.</p>
+                  ) : (
+                    cart.map((c) => (
+                      <div key={c._id} className="course-row">
+                        <div className="course-code">{c.code}</div>
+                        <div className="course-info">
+                          <strong>{c.title}</strong>
+                          <span>{c.credits} credits</span>
+                        </div>
+                        <button
+                          className="text-danger"
+                          onClick={() => toggleCart(c)}
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="modal-actions">
+                  <button
+                    className="secondary-btn"
+                    onClick={() => setShowCart(false)}
+                  >
+                    Keep Searching
+                  </button>
+                  <button
+                    className="primary-btn"
+                    style={{ marginLeft: "10px" }}
+                    onClick={submitCart}
+                    disabled={totalCartCredits < 12 || totalCartCredits > 21}
+                  >
+                    Submit Registration
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          )}
+        </>
       )}
     </>
   );

@@ -968,6 +968,12 @@ td strong {
   background: #fff3f1;
   border: 1px solid #f1d0cb;
 }
+.alert.success {
+  color: #067647;
+  background: #ecfdf3;
+  border: 1px solid #067647;
+  font-size: 16px;
+}
 @media (max-width: 1050px) {
   .sidebar {
     width: 220px;

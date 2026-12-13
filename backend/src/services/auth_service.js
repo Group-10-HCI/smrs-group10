@@ -31,7 +31,7 @@ async function login({ email, password }, meta = {}) {
     const user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
-        throw new ApiError(401, 'Invalid credentials', 'INVALID_CREDENTIALS');
+        throw new ApiError(401, 'Account with that email does not exist. Click register to create one', 'INVALID_CREDENTIALS');
     }
     if (user.status !== 'active') {
         throw new ApiError(403, 'Account is not active', 'ACCOUNT_INACTIVE');

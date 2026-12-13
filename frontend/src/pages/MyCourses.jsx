@@ -5,6 +5,7 @@ export default function MyCourses({ registration, onDrop }) {
   const courses = registration?.courses || [];
   const credits = registration?.totalCredits || 0;
   const isEditable = registration?.status === "rejected"; // Students can only modify if rejected
+  const status = registration?.status || "Not Registered";
 
   return (
     <>
@@ -34,7 +35,7 @@ export default function MyCourses({ registration, onDrop }) {
             <p>Your current course selection.</p>
           </div>
           <span className="status-pill">
-            <CheckCircle2 size={15} /> Status: {registration?.status || "None"}
+            <CheckCircle2 size={15} /> Status: {status}
           </span>
         </div>
         {courses.length ? (

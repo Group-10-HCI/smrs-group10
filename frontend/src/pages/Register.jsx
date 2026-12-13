@@ -12,6 +12,7 @@ import api from "../api/axios";
 
 export default function Register({ onSwitchToLogin }) {
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Real-time validation state
@@ -46,8 +47,10 @@ export default function Register({ onSwitchToLogin }) {
         email: payload.email,
         password: payload.password,
       });
-      alert("Account created successfully! Please log in.");
-      onSwitchToLogin();
+      setSuccess("Account created successfully! Please log in.");
+      setTimeout(() => {
+        onSwitchToLogin();
+      }, 2000);
     } catch (err) {
       const msg =
         err.response?.data?.details?.[0]?.message ||
@@ -91,6 +94,13 @@ export default function Register({ onSwitchToLogin }) {
             <div className="alert error" role="alert">
               <AlertCircle size={20} />
               <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="alert success" role="alert">
+              <AlertCircle size={20} aria-hidden="true" />
+              <span>{success}</span>
             </div>
           )}
 

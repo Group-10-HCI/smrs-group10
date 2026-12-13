@@ -10,11 +10,13 @@ import {
   X,
   Users,
 } from "lucide-react";
+import Modal from "./modal/Modal";
 import { useAuth } from "../context/AuthContext";
 
 export default function Layout({ children, page, setPage, pageTitle }) {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const isAdmin =
     user?.role === "admin" || user?.role === "registration_officer";
 
@@ -65,7 +67,10 @@ export default function Layout({ children, page, setPage, pageTitle }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <button className="nav-link signout" onClick={logout}>
+          <button
+            className="nav-link signout"
+            onClick={() => setIsLogoutOpen(true)}
+          >
             <LogOut size={18} />
             <span>Sign out</span>
           </button>
@@ -104,6 +109,19 @@ export default function Layout({ children, page, setPage, pageTitle }) {
         </header>
         <section className="page-content">{children}</section>
       </main>
+
+      <Modal
+        isOpen={isLogoutOpen}
+        onClose={() => setIsLogoutOpen(false)}
+        action={logout}
+        name="Sign Out"
+      >
+        <h2>Confirm Sign Out</h2>
+        <p>
+          Are you sure you want to sign out? You will need to log in again to
+          access your portal.
+        </p>
+      </Modal>
     </div>
   );
 }

@@ -73,6 +73,8 @@ function AppContent() {
     }
   }, [user]);
 
+  console.log(registration);
+
   async function executeAddCourse(courseIds) {
     if (!activePeriod)
       return notify("Error: Registration is currently closed.", "error");
